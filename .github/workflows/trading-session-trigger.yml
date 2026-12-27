@@ -1,0 +1,37 @@
+name: Trading-session trigger
+on:
+  push:
+    branches: [dot-market-trigger]
+    paths: ['.github/stock-trigger/*.txt']
+permissions:
+  contents: read
+jobs:
+  marker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      session_date: ${{ steps.marker.outputs.session_date }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify one new immutable trading-session marker
+        id: marker
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t changes < <(git diff-tree --no-commit-id --name-status -r HEAD)
+          [[ ${#changes[@]} -eq 1 ]] || exit 1
+          IFS=$'\t' read -r status path <<< "${changes[0]}"
+          [[ "$status" == "A" && "$path" =~ ^\.github/stock-trigger/([0-9]{4}-[0-9]{2}-[0-9]{2})\.txt$ ]] || exit 1
+          session="${BASH_REMATCH[1]}"
+          [[ "$(cat "$path")" == "$session" ]] || exit 1
+          echo "session_date=$session" >> "$GITHUB_OUTPUT"
+  analysis:
+    needs: marker
+    uses: zjerry697-cyber/daily_stock_analysis/.github/workflows/00-daily-analysis.yml@main
+    with:
+      session_date: ${{ needs.marker.outputs.session_date }}
+      probe_only: false
+    secrets: inherit
