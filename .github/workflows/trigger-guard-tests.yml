@@ -1,0 +1,13 @@
+name: Trigger guard tests (probe only)
+on:
+  push:
+    branches: [dot-trigger-diagnostic]
+    paths: ['.github/workflows/trigger-guard-tests.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    uses: zjerry697-cyber/daily_stock_analysis/.github/workflows/00-daily-analysis.yml@0270a7cd6ae91aa834b9208f4fc779739472bb45
+    with:
+      session_date: '2026-12-27'
+      probe_only: true
