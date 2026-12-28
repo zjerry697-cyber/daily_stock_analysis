@@ -996,3 +996,23 @@ class ComputeEffectiveRegionTestCase(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_xshg_2027_real_calendar_official_holidays():
+    # Real dependency, not a stand-in: regression for the year-end calendar bound.
+    assert trading_calendar._XCALS_AVAILABLE
+    assert trading_calendar.is_market_open('cn', date(2026, 12, 31))
+    for day in pd.date_range('2027-01-01', '2027-12-31'):
+        closed = day.weekday() >= 5 or any(
+            pd.Timestamp(first) <= day <= pd.Timestamp(last)
+            for first, last in (
+                ('2027-01-01', '2027-01-03'), ('2027-02-05', '2027-02-13'),
+                ('2027-04-03', '2027-04-05'), ('2027-05-01', '2027-05-05'),
+                ('2027-06-09', '2027-06-09'), ('2027-09-15', '2027-09-15'),
+                ('2027-10-01', '2027-10-07'),
+            )
+        )
+        assert trading_calendar.is_market_open('cn', day.date()) is (not closed), day
+    assert trading_calendar.get_next_trading_date('cn', date(2026, 12, 31)) == date(2027, 1, 4)
+    assert trading_calendar.get_effective_trading_date('cn', datetime(2027, 1, 1, 18)) == date(2026, 12, 31)
+    assert trading_calendar.get_effective_trading_date('cn', datetime(2027, 1, 4, 18)) == date(2027, 1, 4)
